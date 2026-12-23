@@ -1,0 +1,19 @@
+{
+  "name": "chamos-herramientas-de-oficina",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "prep": "npx cap add android && npx @capacitor/assets generate --android && npx cap sync android",
+    "android": "npm run prep && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/cli": "^6.1.2",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5"
+  }
+}
