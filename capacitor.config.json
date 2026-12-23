@@ -1,0 +1,6 @@
+{
+  "appId": "com.chamos.oficina",
+  "appName": "Chamos herramientas de oficina",
+  "webDir": "www",
+  "server": { "androidScheme": "https" }
+}
