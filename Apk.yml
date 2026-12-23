@@ -1,0 +1,46 @@
+name: Generar APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    env:
+      KS: ${{ secrets.KEYSTORE_BASE64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install
+      - run: npm run prep
+
+      - name: APK de prueba
+        if: env.KS == ''
+        run: cd android && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        if: env.KS == ''
+        with:
+          name: Chamos-oficina-APK-de-prueba
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Compilar release
+        if: env.KS != ''
+        run: cd android && ./gradlew assembleRelease
+      - name: Firmar con la clave de Chamos
+        id: sign
+        if: env.KS != ''
+        uses: r0adkll/sign-android-release@v1
+        with:
+          releaseDirectory: android/app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.KEYSTORE_BASE64 }}
+          alias: ${{ secrets.KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: env.KS != ''
+        with:
+          name: Chamos-oficina-APK-firmado
+          path: ${{ steps.sign.outputs.signedReleaseFile }}
