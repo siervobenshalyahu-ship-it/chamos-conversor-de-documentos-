@@ -32,8 +32,26 @@ jobs:
       - name: Ver archivos generados
         if: env.KS != ''
         run: ls -R android/app/build/outputs/apk
-      - name: Diagnóstico de la clave
+      - name: Diagnostico de la clave
         if: env.KS != ''
         env:
           SP: ${{ secrets.KEYSTORE_PASSWORD }}
-          AL:
+          AL: ${{ secrets.KEY_ALIAS }}
+        run: 'echo "$KS" | base64 -d > /tmp/k.jks; ls -l /tmp/k.jks; echo "Alias recibido ${#AL} caracteres. Clave del archivo ${#SP} caracteres."; keytool -list -v -keystore /tmp/k.jks -storepass "$SP" 2>&1 | grep -E "Alias name|Keystore type|SHA256|Error|password|Exception" || true'
+      - name: Firmar con la clave de Chamos
+        id: sign
+        if: env.KS != ''
+        uses: r0adkll/sign-android-release@v1
+        env:
+          BUILD_TOOLS_VERSION: "34.0.0"
+        with:
+          releaseDirectory: android/app/build/outputs/apk/release
+          signingKeyBase64: ${{ secrets.KEYSTORE_BASE64 }}
+          alias: ${{ secrets.KEY_ALIAS }}
+          keyStorePassword: ${{ secrets.KEYSTORE_PASSWORD }}
+          keyPassword: ${{ secrets.KEY_PASSWORD }}
+      - uses: actions/upload-artifact@v4
+        if: env.KS != ''
+        with:
+          name: Chamos-oficina-APK-firmado
+          path: ${{ steps.sign.outputs.signedReleaseFile }}
