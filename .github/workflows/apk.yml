@@ -29,10 +29,15 @@ jobs:
       - name: Compilar release
         if: env.KS != ''
         run: cd android && ./gradlew assembleRelease
+      - name: Ver archivos generados
+        if: env.KS != ''
+        run: ls -R android/app/build/outputs/apk
       - name: Firmar con la clave de Chamos
         id: sign
         if: env.KS != ''
         uses: r0adkll/sign-android-release@v1
+        env:
+          BUILD_TOOLS_VERSION: "34.0.0"
         with:
           releaseDirectory: android/app/build/outputs/apk/release
           signingKeyBase64: ${{ secrets.KEYSTORE_BASE64 }}
