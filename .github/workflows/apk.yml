@@ -7,7 +7,7 @@ jobs:
     permissions:
       contents: write
     env:
-      KS: ${{ secrets.KEYSTORE_BASE64 }}
+      KS: ${{ secrets.CHAMOS_KEYSTORE_B64 }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,9 +34,9 @@ jobs:
       - name: Firmar APK
         if: env.KS != ''
         env:
-          SP: ${{ secrets.KEYSTORE_PASSWORD }}
-          KP: ${{ secrets.KEY_PASSWORD }}
-          AL: ${{ secrets.KEY_ALIAS }}
+          SP: ${{ secrets.CHAMOS_STORE_PASSWORD }}
+          KP: ${{ secrets.CHAMOS_KEY_PASSWORD }}
+          AL: ${{ secrets.CHAMOS_KEY_ALIAS }}
         run: 'BT=/usr/local/lib/android/sdk/build-tools/34.0.0 && echo "$KS" | base64 -d > /tmp/k.jks && $BT/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/alineado.apk && $BT/apksigner sign --ks /tmp/k.jks --ks-key-alias "$AL" --ks-pass env:SP --key-pass env:KP --out /tmp/Chamos-oficina.apk /tmp/alineado.apk && $BT/apksigner verify --print-certs /tmp/Chamos-oficina.apk'
       - name: Publicar APK firmado
         if: env.KS != ''
