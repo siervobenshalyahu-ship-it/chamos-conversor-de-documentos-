@@ -1,11 +1,11 @@
 name: Generar APK
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     env:
       KS: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
@@ -20,18 +20,17 @@ jobs:
       - name: APK de prueba
         if: env.KS == ''
         run: cd android && ./gradlew assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Publicar APK de prueba
         if: env.KS == ''
+        uses: softprops/action-gh-release@v2
         with:
-          name: Chamos-oficina-APK-de-prueba
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: prueba-${{ github.run_number }}
+          name: APK de prueba ${{ github.run_number }}
+          files: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Compilar release
         if: env.KS != ''
         run: cd android && ./gradlew assembleRelease
-      - name: Ver archivos generados
-        if: env.KS != ''
-        run: ls -R android/app/build/outputs/apk
       - name: Firmar APK
         if: env.KS != ''
         env:
@@ -39,8 +38,10 @@ jobs:
           KP: ${{ secrets.KEY_PASSWORD }}
           AL: ${{ secrets.KEY_ALIAS }}
         run: 'BT=/usr/local/lib/android/sdk/build-tools/34.0.0 && echo "$KS" | base64 -d > /tmp/k.jks && $BT/zipalign -f -p 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/alineado.apk && $BT/apksigner sign --ks /tmp/k.jks --ks-key-alias "$AL" --ks-pass env:SP --key-pass env:KP --out /tmp/Chamos-oficina.apk /tmp/alineado.apk && $BT/apksigner verify --print-certs /tmp/Chamos-oficina.apk'
-      - uses: actions/upload-artifact@v4
+      - name: Publicar APK firmado
         if: env.KS != ''
+        uses: softprops/action-gh-release@v2
         with:
-          name: Chamos-oficina-APK-firmado
-          path: /tmp/Chamos-oficina.apk
+          tag_name: oficial-${{ github.run_number }}
+          name: APK firmado ${{ github.run_number }}
+          files: /tmp/Chamos-oficina.apk
