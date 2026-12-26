@@ -76,7 +76,7 @@ input[type=range]{width:100%}
 .imgstage canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#d3d8e6 0 25%,#fff 0 50%) 0 0/16px 16px;border-radius:6px;box-shadow:var(--shadow)}
 body.imgmode .sheet-wrap,body.imgmode .tools{display:none}
 body.imgmode .imgstage{display:flex}
-.docinfo{font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
+.docacc{display:flex;gap:8px;flex-wrap:wrap;align-items:center}body.imgmode .docacc{display:none}.gcf{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.docinfo{font-size:13px;color:var(--muted);display:flex;gap:14px;flex-wrap:wrap}
 .busy{position:fixed;inset:0;z-index:40;background:rgba(5,10,25,.55);display:none;align-items:center;justify-content:center;padding:16px}
 .busy.on{display:flex}
 .busy div{background:var(--surface);border-radius:14px;padding:20px 22px;min-width:min(320px,100%);box-shadow:var(--shadow)}
@@ -122,13 +122,6 @@ body.imgmode .imgstage{display:flex}
       <p class="hint" id="cuentaInfo"></p>
     </div></details>
 
-    <details class="card" id="cFind"><summary>Buscar y reemplazar</summary><div class="body">
-      <label class="f">Buscar<input type="text" id="fq"></label>
-      <label class="f">Reemplazar por<input type="text" id="fr"></label>
-      <div class="row"><button class="btn" id="bNext">Siguiente</button><button class="btn" id="bRep">Reemplazar todo</button></div>
-      <p class="hint" id="fHint"></p>
-    </div></details>
-
     <details class="card" id="cImg" hidden><summary>Imagen</summary><div class="body">
       <div class="fmt" id="imgFmts"></div>
       <div class="row"><label class="f">Ancho (px)<input type="number" id="iw" min="1"></label><label class="f">Alto (px)<input type="number" id="ih" min="1"></label></div>
@@ -164,12 +157,21 @@ body.imgmode .imgstage{display:flex}
       <button data-c="justifyLeft" title="Izquierda" aria-label="Alinear a la izquierda">⇤</button><button data-c="justifyCenter" title="Centrar" aria-label="Centrar">↔</button><button data-c="justifyRight" title="Derecha" aria-label="Alinear a la derecha">⇥</button><span class="sep"></span>
       <button id="tTable" title="Insertar tabla" aria-label="Insertar tabla">▦ Tabla</button><button id="tImg" title="Insertar imagen" aria-label="Insertar imagen">▣ Imagen</button><button data-c="removeFormat" title="Quitar formato" aria-label="Quitar formato">Tx</button>
     </div>
+    <div class="docacc" id="docAcc" role="toolbar" aria-label="Acciones del documento"><button class="btn sm" id="aEditar" type="button">✎ Editar</button><button class="btn sm primary" id="aGuardar" type="button">💾 Guardar</button><button class="btn sm" id="aGuardarComo" type="button">Guardar como…</button></div>
     <div class="docinfo"><span id="dName">Documento sin título</span><span id="dStats"></span></div>
     <div class="sheet-wrap"><div id="editor" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Documento"></div></div>
     <div class="imgstage" id="imgstage"><canvas id="cv" role="img" aria-label="Vista previa de la imagen"></canvas></div>
   </section>
 </main>
 <input type="file" id="fileImg" accept="image/*" hidden>
+<div class="cuenta" id="gc" role="dialog" aria-modal="true" aria-labelledby="gcT"><div class="cucaja">
+  <button type="button" class="cux" id="gcCerrar" aria-label="Cerrar">&times;</button>
+  <h3 id="gcT">Guardar como</h3>
+  <label class="f">Nombre del archivo<input type="text" id="gcNom" autocomplete="off"></label>
+  <p class="hint">Elige el formato y se guarda con ese nombre:</p>
+  <div class="gcf" id="gcFmts"></div>
+</div></div>
+
 <div class="drop" id="drop">Suelta tus archivos aquí</div>
 <div class="cuenta" id="cuenta" role="dialog" aria-modal="true" aria-labelledby="cuTit"><div class="cucaja">
   <button type="button" class="cux" id="cuCerrar" aria-label="Cerrar">&times;</button>
@@ -248,7 +250,7 @@ let curName='Documento';
 function setDoc(html,name){ed.innerHTML=sanitize(html);if(name){curName=name}$('#dName').textContent=curName;origHTML=null;$('#bTrUndo').disabled=true;stats();setMode('doc')}
 function stats(){const t=ed.innerText.trim();const w=t?t.split(/\s+/).length:0;$('#dStats').textContent=w.toLocaleString('es')+' palabras · '+t.length.toLocaleString('es')+' caracteres'}
 ed.addEventListener('input',stats);
-function setMode(m){document.body.classList.toggle('imgmode',m==='img');$('#cImg').hidden=m!=='img';$('#cConv').querySelector('summary').textContent=m==='img'?'Convertir imagen':'Convertir y guardar';$('#cTr').hidden=m==='img';$('#cFind').hidden=m==='img';buildFormats();if(m==='img')$('#cImg').open=true}
+function setMode(m){document.body.classList.toggle('imgmode',m==='img');$('#cImg').hidden=m!=='img';$('#cConv').querySelector('summary').textContent=m==='img'?'Convertir imagen':'Convertir y guardar';$('#cTr').hidden=m==='img';buildFormats();if(m==='img')$('#cImg').open=true}
 /* ---------- abrir ---------- */
 const IMGX=['png','jpg','jpeg','gif','webp','bmp','svg','ico','avif','jfif'];
 async function openFiles(fl){const arr=[...fl];if(!arr.length)return;const f=arr[0];await openFile(f);if(arr.length>1)toast('Abrí el primero. Los demás se abren de a uno.')}
@@ -332,7 +334,8 @@ const MARCA='Documento generado con Chamos herramientas de oficina';
 let MK=null;
 async function huella(){try{return await sha(bodyText())}catch(e){return 'no disponible en este dispositivo'}}
 function bloqueMarca(hh,f){return '<div class="sello-block marca-chamos" data-hash="'+hh+'" contenteditable="false" style="margin-top:36px;padding-top:16px;border-top:1px solid #c5ccdd;display:flex;gap:16px;align-items:center"><img alt="Sello oficial de Chamos" src="'+SELLO+'" style="width:120px;height:120px;flex:none"><div style="font-size:12px;line-height:1.5"><b>'+MARCA+'</b><br>'+esc(f)+'<br>Huella SHA-256 del contenido:<br><code style="word-break:break-all">'+hh+'</code></div></div>'}
-async function exportDoc(ext){
+let fmtActual='docx';
+async function exportDoc(ext){fmtActual=ext;
   if(!ed.innerText.trim()&&!ed.querySelector('img,table')){toast('El documento está vacío.',true);return}
   busy(true,'Creando .'+ext);
   const respaldo=ed.innerHTML;
@@ -432,9 +435,19 @@ function prompt_(l,d){return Math.max(1,Math.min(30,parseInt(($('#tblset')?.valu
 $('#tImg').onclick=()=>$('#fileImg').click();
 $('#fileImg').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const u=await new Promise(ok=>{const r=new FileReader();r.onload=()=>ok(r.result);r.readAsDataURL(f)});ed.focus();document.execCommand('insertHTML',false,'<img alt="'+esc(f.name)+'" src="'+u+'">');stats()};
 ed.addEventListener('paste',e=>{const h=e.clipboardData.getData('text/html');if(h){e.preventDefault();document.execCommand('insertHTML',false,sanitize(h))}});
-/* buscar */
-$('#bNext').onclick=()=>{const q=$('#fq').value;if(!q)return;ed.focus();const f=window.find&&window.find(q,false,false,true);$('#fHint').textContent=f?'':'No encontré «'+q+'».'};
-$('#bRep').onclick=()=>{const q=$('#fq').value,r=$('#fr').value;if(!q){return}let n=0;const w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);ns.forEach(t=>{if(t.nodeValue.includes(q)){n+=t.nodeValue.split(q).length-1;t.nodeValue=t.nodeValue.split(q).join(r)}});$('#fHint').textContent=n?n+' reemplazos hechos.':'No encontré «'+q+'».';stats()};
+
+/* ---------- editar / guardar / guardar como ---------- */
+$('#aEditar').onclick=()=>{ed.setAttribute('contenteditable','true');ed.focus();try{const r=document.createRange();r.selectNodeContents(ed);r.collapse(false);const g=getSelection();g.removeAllRanges();g.addRange(r)}catch(e){}ed.scrollIntoView({block:'nearest'});toast('Puedes editar el documento.')};
+$('#aGuardar').onclick=()=>exportDoc(fmtActual);
+function cerrarGC(){$('#gc').classList.remove('on')}
+$('#gcCerrar').onclick=cerrarGC;
+$('#gc').addEventListener('click',e=>{if(e.target.id==='gc')cerrarGC()});
+$('#aGuardarComo').onclick=()=>{
+  $('#gcNom').value=fname();
+  const box=$('#gcFmts');box.innerHTML='';
+  DOCF.forEach(([e,l,std])=>{if(!std&&dl)return;const x=document.createElement('button');x.type='button';x.className='btn'+(e===fmtActual?' primary':'');x.textContent=l;x.onclick=()=>{const n=$('#gcNom').value.replace(/[^\p{L}\p{N} ._-]/gu,'').trim();if(n){curName=n;$('#dName').textContent=n}cerrarGC();exportDoc(e)};box.appendChild(x)});
+  $('#gc').classList.add('on');setTimeout(()=>$('#gcNom').focus(),50);
+};
 /* ---------- traducir ---------- */
 const LANGS=[['es','Español'],['en','Inglés'],['pt','Portugués'],['fr','Francés'],['de','Alemán'],['it','Italiano'],['ca','Catalán'],['gl','Gallego'],['nl','Neerlandés'],['sv','Sueco'],['pl','Polaco'],['ru','Ruso'],['uk','Ucraniano'],['tr','Turco'],['ar','Árabe'],['he','Hebreo'],['hi','Hindi'],['id','Indonesio'],['vi','Vietnamita'],['zh-CN','Chino simplificado'],['ja','Japonés'],['ko','Coreano']];
 $('#lang').innerHTML=LANGS.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join('');$('#lang').value='en';$('#langDe').innerHTML=LANGS.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join('');$('#langDe').value='es';
