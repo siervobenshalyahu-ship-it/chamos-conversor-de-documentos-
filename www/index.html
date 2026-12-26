@@ -456,10 +456,9 @@ const BUILD=0;
 (async()=>{
   if(!BUILD)return;
   try{
-    const r=await fetch('https://api.github.com/repos/siervobenshalyahu-ship-it/chamos-conversor-de-documentos-/releases?per_page=30',{headers:{accept:'application/vnd.github+json'}});
+    const r=await fetch('https://chamos.pages.dev/descargas/versiones.json?'+Date.now(),{cache:'no-store'});
     if(!r.ok)return;
-    const lista=await r.json();let n=0,url='';
-    for(const x of lista){const m=/^oficial-(\d+)$/.exec(x.tag_name||'');if(m&&!x.draft&&+m[1]>n){const a=(x.assets||[]).find(y=>/\.apk$/i.test(y.name));if(a){n=+m[1];url=a.browser_download_url}}}
+    const j=await r.json();const n=Number(j.oficina)||0,url='https://chamos.pages.dev/descargas.html';
     if(n<=BUILD)return;
     try{if(localStorage.getItem('chamos_upd_no')===String(n))return}catch(e){}
     $('#upd').style.display='block';
@@ -600,7 +599,18 @@ $('#iText').onclick=async()=>{
 };
 /* ---------- general ---------- */
 $('#bOpen').onclick=()=>$('#file').click();
-$('#file').onchange=e=>{openFiles(e.target.files);e.target.value=''};
+$('#file').onchange=async e=>{
+  const inp=e.target,lista=[...(inp.files||[])];
+  if(!lista.length)return;
+  busy(true,'Leyendo '+lista[0].name);
+  try{
+    /* Copia el archivo a memoria ANTES de limpiar el selector: en Android el permiso del archivo se pierde al limpiarlo */
+    const copias=[];
+    for(const f of lista){const b=await f.arrayBuffer();copias.push(new File([b],f.name,{type:f.type||'',lastModified:f.lastModified}))}
+    inp.value='';busy(false);
+    await openFiles(copias);
+  }catch(er){busy(false);inp.value='';toast('No se pudo leer el archivo: '+(er&&er.message||er),true)}
+};
 $('#bNew').onclick=()=>{ed.innerHTML='';curName='Documento';$('#dName').textContent='Documento sin título';origHTML=null;$('#bTrUndo').disabled=true;setMode('doc');stats();ed.focus()};
 let dd=0;
 addEventListener('dragenter',e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){dd++;$('#drop').classList.add('on')}});
