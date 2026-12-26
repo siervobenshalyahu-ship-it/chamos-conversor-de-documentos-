@@ -82,7 +82,7 @@ body.imgmode .imgstage{display:flex}
 .busy div{background:var(--surface);border-radius:14px;padding:20px 22px;min-width:min(320px,100%);box-shadow:var(--shadow)}
 .bar2{height:8px;border-radius:6px;background:var(--surface2);overflow:hidden;margin-top:10px}
 .bar2 i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
-.cuenta{position:fixed;inset:0;z-index:45;background:rgba(5,10,25,.6);display:none;align-items:center;justify-content:center;padding:16px}.cuenta.on{display:flex}
+.cuenta{position:fixed;inset:0;z-index:45;background:rgba(5,10,25,.6);display:none;align-items:safe center;justify-content:center;padding:16px;overflow-y:auto}.cuenta.on{display:flex}
 .cucaja{position:relative;background:var(--surface);color:var(--fg);border-radius:14px;padding:20px 20px 16px;width:min(420px,100%);max-height:92vh;overflow:auto;box-shadow:var(--shadow)}
 .cucaja h3{margin:0 28px 12px 0;font-size:18px}.cux{position:absolute;top:8px;right:10px;border:0;background:none;font-size:26px;line-height:1;color:var(--muted);cursor:pointer}
 .cumsg{min-height:1.2em;font-size:13.5px;margin:8px 0 0}.cumsg.err{color:var(--red);font-weight:600}
@@ -455,9 +455,11 @@ function salirCuenta(){try{localStorage.removeItem('chamos_cuenta')}catch(e){}pi
 const ERR={credenciales:'Correo o contraseña incorrectos.',bloqueado:'Demasiados intentos. Espera 15 minutos e inténtalo otra vez.',existe:'Ese correo ya tiene cuenta. Usa «Entrar».',email:'Escribe un correo válido.',clave:'La contraseña debe tener al menos 8 caracteres.',ip:'Se crearon demasiadas cuentas desde esta conexión hoy. Prueba mañana.',codigo:'El código de recuperación no es correcto.',usuario:'Llegaste al límite de traducción de hoy. Mañana podrás seguir.',global:'El servicio de traducción llegó a su límite de hoy. Inténtalo mañana.',ia:'El traductor está al límite por hoy. Inténtalo más tarde; no se descontó nada de tu cuota.',tamano:'Ese fragmento es demasiado largo.',login:'Tu sesión venció. Entra otra vez.',config:'El servicio de traducción no está listo. Avísanos.',servidor:'El servicio tuvo un problema. Inténtalo en un momento.'};
 class ErrApi extends Error{constructor(c){super(ERR[c]||'No se pudo completar la acción.');this.code=c}}
 async function api(ruta,cuerpo,token){
-  let r;try{r=await fetch(API+'/'+ruta,{method:'POST',headers:Object.assign({'content-type':'application/json'},token?{authorization:'Bearer '+token}:{}),body:JSON.stringify(cuerpo)})}catch(e){throw new ErrApi('red')}
+  let r;const ac=new AbortController();const tm=setTimeout(()=>ac.abort(),40000);
+  try{r=await fetch(API+'/'+ruta,{method:'POST',signal:ac.signal,headers:Object.assign({'content-type':'application/json'},token?{authorization:'Bearer '+token}:{}),body:JSON.stringify(cuerpo)})}catch(e){clearTimeout(tm);const x=new ErrApi('red');x.message=e&&e.name==='AbortError'?'El servidor tardó demasiado en responder. Inténtalo otra vez.':'No se pudo conectar con el servidor. Revisa tu internet e inténtalo otra vez.';throw x}
+  clearTimeout(tm);
   let j={};try{j=await r.json()}catch(e){}
-  if(!r.ok||j.error){const e=new ErrApi(j.error||'servidor');if(!ERR[e.code])e.message=e.code==='red'?'':ERR.servidor;throw e}
+  if(!r.ok||j.error){const e=new ErrApi(j.error||'servidor');if(!ERR[e.code])e.message=ERR.servidor+' (código '+(j.error||r.status)+')';throw e}
   return j;
 }
 function pintarCuenta(){const c=cuenta();const el=$('#cuentaInfo');if(!el)return;el.innerHTML=c?'Sesión: <b>'+esc(c.email)+'</b> · <a href="#" id="cuentaSalir">Salir</a>':'Sin sesión. Al traducir te pediremos entrar o crear tu cuenta gratis.';const a=$('#cuentaSalir');if(a)a.onclick=ev=>{ev.preventDefault();salirCuenta()}}
@@ -465,7 +467,7 @@ let pendiente=null;
 function abrirCuenta(modo,tras){pendiente=tras||null;$('#cuMsg').textContent='';$('#cuCod').style.display='none';$('#cuForm').style.display='';setModo(modo||'entrar');$('#cuenta').classList.add('on')}
 function cerrarCuenta(){$('#cuenta').classList.remove('on');pendiente=null}
 function setModo(m){$('#cuenta').dataset.modo=m;$('#cuTit').textContent=m==='entrar'?'Entrar a Chamos':m==='registro'?'Crear mi cuenta gratis':'Recuperar mi cuenta';$('#cuCodigoL').style.display=m==='recuperar'?'':'none';$('#cuPassL').firstChild.nodeValue=m==='recuperar'?'Contraseña nueva':'Contraseña (mínimo 8)';$('#cuOk').textContent=m==='entrar'?'Entrar':m==='registro'?'Crear cuenta':'Cambiar contraseña';$('#cuT1').style.display=m==='entrar'?'none':'';$('#cuT2').style.display=m==='registro'?'none':'';$('#cuT3').style.display=m==='recuperar'?'none':''}
-$('#cuT1').onclick=()=>setModo('entrar');$('#cuT2').onclick=()=>setModo('registro');$('#cuT3').onclick=()=>setModo('recuperar');$('#cuCerrar').onclick=cerrarCuenta;
+$('#cuT1').onclick=()=>setModo('entrar');$('#cuT2').onclick=()=>setModo('registro');$('#cuT3').onclick=()=>{setModo('recuperar');const m=$('#cuMsg');m.className='cumsg';m.textContent='Escribe tu correo, el código de recuperación que te dimos al crear la cuenta y una contraseña nueva. Si no guardaste el código, crea otra cuenta con otro correo.'};$('#cuCerrar').onclick=cerrarCuenta;
 function terminarSesion(j){guardarCuenta({email:j.email,token:j.token,exp:j.exp});pintarCuenta()}
 $('#cuOk').onclick=async()=>{
   const m=$('#cuenta').dataset.modo,email=$('#cuMail').value.trim(),pass=$('#cuPass').value,msg=$('#cuMsg');msg.className='cumsg';msg.textContent='Un momento…';$('#cuOk').disabled=true;
@@ -474,10 +476,10 @@ $('#cuOk').onclick=async()=>{
     terminarSesion(j);
     if(j.recuperacion){$('#cuForm').style.display='none';$('#cuCod').style.display='';$('#cuCodV').textContent=j.recuperacion;msg.textContent=''}
     else{const f=pendiente;cerrarCuenta();toast('Listo, ya entraste.');if(f)f()}
-  }catch(e){msg.className='cumsg err';msg.textContent=e.message||'Sin conexión. Revisa tu internet e inténtalo otra vez.'}
+  }catch(e){msg.className='cumsg err';msg.textContent=e.message||'Sin conexión. Revisa tu internet e inténtalo otra vez.';toast(msg.textContent,true);try{msg.scrollIntoView({block:'nearest'})}catch(_){}}
   finally{$('#cuOk').disabled=false}
 };
-$('#cuListo').onclick=()=>{const f=pendiente;cerrarCuenta();if(f)f()};
+$('#cuListo').onclick=()=>{const f=pendiente;cerrarCuenta();toast('Cuenta lista. Traduciendo…');if(f)setTimeout(f,150)};
 async function trWorker(textos,de,a){
   const lotes=[];let cur=[],len=0;
   const trozos=[];textos.forEach((t,i)=>{if(t.length<=5000)trozos.push([i,t]);else{const ps=t.match(/[\s\S]{1,4500}(?:[.!?\n]\s*|$)/g)||[t];ps.forEach(p=>trozos.push([i,p]))}});
