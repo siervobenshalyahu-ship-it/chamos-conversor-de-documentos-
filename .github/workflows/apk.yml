@@ -15,6 +15,8 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - run: npm install
+      - name: Número de compilación dentro de la app (para avisar de versiones nuevas)
+        run: sed -i 's/const BUILD=0;/const BUILD=${{ github.run_number }};/' www/index.html && grep -n 'const BUILD=' www/index.html
       - run: npm run prep
       - name: Número de versión (para poder actualizar sobre la anterior)
         run: |

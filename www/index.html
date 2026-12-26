@@ -164,6 +164,7 @@ body.imgmode .imgstage{display:flex}
     <div class="imgstage" id="imgstage"><canvas id="cv" role="img" aria-label="Vista previa de la imagen"></canvas></div>
   </section>
 </main>
+<div id="upd" role="alert" style="display:none;position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:48;background:var(--surface);color:var(--fg);border:2px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)"><b>Hay una versión nueva de Herramientas de Oficina</b><div class="row" style="margin-top:8px"><button class="btn primary" id="updOk" type="button">Actualizar</button><button class="btn" id="updNo" type="button">Luego</button></div></div>
 <input type="file" id="fileImg" accept="image/*" hidden>
 <div class="cuenta" id="gc" role="dialog" aria-modal="true" aria-labelledby="gcT"><div class="cucaja">
   <button type="button" class="cux" id="gcCerrar" aria-label="Cerrar">&times;</button>
@@ -449,6 +450,23 @@ $('#aGuardarComo').onclick=()=>{
   DOCF.forEach(([e,l,std])=>{if(!std&&dl)return;const x=document.createElement('button');x.type='button';x.className='btn'+(e===fmtActual?' primary':'');x.textContent=l;x.onclick=()=>{const n=$('#gcNom').value.replace(/[^\p{L}\p{N} ._-]/gu,'').trim();if(n){curName=n;$('#dName').textContent=n}cerrarGC();exportDoc(e)};box.appendChild(x)});
   $('#gc').classList.add('on');setTimeout(()=>$('#gcNom').focus(),50);
 };
+
+/* ---------- aviso de versión nueva ---------- */
+const BUILD=0;
+(async()=>{
+  if(!BUILD)return;
+  try{
+    const r=await fetch('https://api.github.com/repos/siervobenshalyahu-ship-it/chamos-conversor-de-documentos-/releases?per_page=30',{headers:{accept:'application/vnd.github+json'}});
+    if(!r.ok)return;
+    const lista=await r.json();let n=0,url='';
+    for(const x of lista){const m=/^oficial-(\d+)$/.exec(x.tag_name||'');if(m&&!x.draft&&+m[1]>n){const a=(x.assets||[]).find(y=>/\.apk$/i.test(y.name));if(a){n=+m[1];url=a.browser_download_url}}}
+    if(n<=BUILD)return;
+    try{if(localStorage.getItem('chamos_upd_no')===String(n))return}catch(e){}
+    $('#upd').style.display='block';
+    $('#updOk').onclick=()=>{$('#upd').style.display='none';location.href=url};
+    $('#updNo').onclick=()=>{$('#upd').style.display='none';try{localStorage.setItem('chamos_upd_no',String(n))}catch(e){}};
+  }catch(e){}
+})();
 /* ---------- traducir ---------- */
 const LANGS=[['es','Español'],['en','Inglés'],['pt','Portugués'],['fr','Francés'],['de','Alemán'],['it','Italiano'],['ca','Catalán'],['gl','Gallego'],['nl','Neerlandés'],['sv','Sueco'],['pl','Polaco'],['ru','Ruso'],['uk','Ucraniano'],['tr','Turco'],['ar','Árabe'],['he','Hebreo'],['hi','Hindi'],['id','Indonesio'],['vi','Vietnamita'],['zh-CN','Chino simplificado'],['ja','Japonés'],['ko','Coreano']];
 $('#lang').innerHTML=LANGS.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join('');$('#lang').value='en';$('#langDe').innerHTML=LANGS.map(([c,n])=>'<option value="'+c+'">'+n+'</option>').join('');$('#langDe').value='es';
