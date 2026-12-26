@@ -102,6 +102,7 @@ body.imgmode .imgstage{display:flex}
     <button class="btn primary" id="bOpen"><svg class="ico" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Abrir archivo</button>
     <button class="btn" id="bNew"><svg class="ico" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M12 11v6M9 14h6"/></svg>Nuevo</button>
     <button class="btn" id="bInstall" hidden>Instalar app</button>
+    <button class="btn sm" id="bSalir" type="button" hidden>Cerrar sesión</button>
     <button class="btn sm" id="bTheme" aria-label="Cambiar tema claro u oscuro">Tema</button>
     <input type="file" id="file" hidden multiple>
   </div>
@@ -462,9 +463,10 @@ async function trClaude(arr,lang){
 }
 const API='https://tight-limit-bf3e.siervodeyhwh57.workers.dev';
 const LC=c=>c==='zh-CN'?'zh':c;
-function cuenta(){try{const c=JSON.parse(localStorage.getItem('chamos_cuenta')||'null');return c&&c.token&&c.exp>Date.now()?c:null}catch(e){return null}}
+function cuenta(){try{const c=JSON.parse(localStorage.getItem('chamos_cuenta')||'null');return c&&c.token?c:null}catch(e){return null}}
 function guardarCuenta(c){try{localStorage.setItem('chamos_cuenta',JSON.stringify(c))}catch(e){}}
 function salirCuenta(){try{localStorage.removeItem('chamos_cuenta')}catch(e){}pintarCuenta()}
+
 const ERR={credenciales:'Correo o contraseña incorrectos.',bloqueado:'Demasiados intentos. Espera 15 minutos e inténtalo otra vez.',existe:'Ese correo ya tiene cuenta. Usa «Entrar».',email:'Escribe un correo válido.',clave:'La contraseña debe tener al menos 8 caracteres.',ip:'Se crearon demasiadas cuentas desde esta conexión hoy. Prueba mañana.',codigo:'El código de recuperación no es correcto.',usuario:'Llegaste al límite de traducción de hoy. Mañana podrás seguir.',global:'El servicio de traducción llegó a su límite de hoy. Inténtalo mañana.',ia:'El traductor está al límite por hoy. Inténtalo más tarde; no se descontó nada de tu cuota.',tamano:'Ese fragmento es demasiado largo.',login:'Tu sesión venció. Entra otra vez.',config:'El servicio de traducción no está listo. Avísanos.',servidor:'El servicio tuvo un problema. Inténtalo en un momento.'};
 class ErrApi extends Error{constructor(c){super(ERR[c]||'No se pudo completar la acción.');this.code=c}}
 async function api(ruta,cuerpo,token){
@@ -475,12 +477,13 @@ async function api(ruta,cuerpo,token){
   if(!r.ok||j.error){const e=new ErrApi(j.error||'servidor');if(!ERR[e.code])e.message=ERR.servidor+' (código '+(j.error||r.status)+')';throw e}
   return j;
 }
-function pintarCuenta(){const c=cuenta();const el=$('#cuentaInfo');if(!el)return;el.innerHTML=c?'Sesión: <b>'+esc(c.email)+'</b> · <a href="#" id="cuentaSalir">Salir</a>':'Sin sesión. Al traducir te pediremos entrar o crear tu cuenta gratis.';const a=$('#cuentaSalir');if(a)a.onclick=ev=>{ev.preventDefault();salirCuenta()}}
+function pintarCuenta(){const c=cuenta();const bs=$('#bSalir');if(bs)bs.hidden=!c;const el=$('#cuentaInfo');if(!el)return;el.innerHTML=c?'Sesión: <b>'+esc(c.email)+'</b> · <a href="#" id="cuentaSalir">Salir</a>':'Sin sesión. Al traducir te pediremos entrar o crear tu cuenta gratis.';const a=$('#cuentaSalir');if(a)a.onclick=ev=>{ev.preventDefault();salirCuenta()}}
 let pendiente=null;
 function abrirCuenta(modo,tras){pendiente=tras||null;$('#cuMsg').textContent='';$('#cuCod').style.display='none';$('#cuForm').style.display='';setModo(modo||'entrar');$('#cuenta').classList.add('on')}
 function cerrarCuenta(){$('#cuenta').classList.remove('on');pendiente=null}
 function setModo(m){$('#cuenta').dataset.modo=m;$('#cuTit').textContent=m==='entrar'?'Entrar a Chamos':m==='registro'?'Crear mi cuenta gratis':'Recuperar mi cuenta';$('#cuCodigoL').style.display=m==='recuperar'?'':'none';$('#cuPassL').firstChild.nodeValue=m==='recuperar'?'Contraseña nueva':'Contraseña (mínimo 8)';$('#cuOk').textContent=m==='entrar'?'Entrar':m==='registro'?'Crear cuenta':'Cambiar contraseña';$('#cuT1').style.display=m==='entrar'?'none':'';$('#cuT2').style.display=m==='registro'?'none':'';$('#cuT3').style.display=m==='recuperar'?'none':''}
 $('#cuT1').onclick=()=>setModo('entrar');$('#cuT2').onclick=()=>setModo('registro');$('#cuT3').onclick=()=>{setModo('recuperar');const m=$('#cuMsg');m.className='cumsg';m.textContent='Escribe tu correo, el código de recuperación que te dimos al crear la cuenta y una contraseña nueva. Si no guardaste el código, crea otra cuenta con otro correo.'};$('#cuCerrar').onclick=cerrarCuenta;
+$('#bSalir').onclick=()=>{if(confirm('¿Cerrar la sesión de Chamos? La próxima vez que traduzcas tendrás que entrar otra vez.')){salirCuenta();toast('Sesión cerrada.')}};
 function terminarSesion(j){guardarCuenta({email:j.email,token:j.token,exp:j.exp});pintarCuenta()}
 $('#cuOk').onclick=async()=>{
   const m=$('#cuenta').dataset.modo,email=$('#cuMail').value.trim(),pass=$('#cuPass').value,msg=$('#cuMsg');msg.className='cumsg';msg.textContent='Un momento…';$('#cuOk').disabled=true;
